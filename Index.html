@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#075c3b">
+<title>Meru County Parking Management</title>
+
+<style>
+:root {
+  --green: #075c3b;
+  --dark-green: #03452d;
+  --gold: #d5ad50;
+  --background: #f3f7f4;
+  --white: #ffffff;
+  --text: #18352a;
+  --muted: #718078;
+  --red: #c62828;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--background);
+  color: var(--text);
+}
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.brand-icon {
+  width: 70px;
+  height: 70px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--green);
+  color: var(--gold);
+  font-size: 40px;
+  font-weight: bold;
+  border: 2px solid var(--gold);
+}
+
+.brand h1 {
+  color: var(--green);
+  margin: 14px 0 5px;
+  font-size: 23px;
+  letter-spacing: 1px;
+}
+
+.brand p {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 410px;
+  background: var(--white);
+  padding: 28px;
+  border-radius: 16px;
+  border-top: 5px solid var(--gold);
+  box-shadow: 0 8px 30px rgba(0,0,0,.08);
+}
+
+.login-card h2 {
+  margin-top: 0;
+  color: var(--green);
+  font-size: 22px;
+}
+
+.login-card > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+label {
+  display: block;
+  margin: 18px 0 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: white;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--green);
+}
+
+button {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 15px;
+  margin-top: 22px;
+  background: var(--green);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: .6;
+}
+
+#loginMessage {
+  color: var(--red);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  margin-top: 25px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<main class="login-container">
+
+  <div class="brand">
+    <div class="brand-icon">M</div>
+    <h1>COUNTY ASSEMBLY OF MERU COUNTY</h1>
+    <p>PARKING PERMIT MANAGEMENT SYSTEM</p>
+  </div>
+
+  <section class="login-card">
+    <h2>Administrator Login</h2>
+    <p>Sign in to manage parking permits.</p>
+
+    <form id="loginForm">
+
+      <label for="email">Email address</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Administrator email"
+        autocomplete="username"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button type="submit" id="loginButton">
+        SIGN IN
+      </button>
+
+      <p id="loginMessage" role="alert"></p>
+
+    </form>
+  </section>
+
+  <footer>
+    Meru County Parking Services
+  </footer>
+
+</main>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://qfryzwvesfmfccedegoy.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_ECSYEKB6UKbzXUlmzgiANQ_IKAIjPcN";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+const loginMessage = document.getElementById("loginMessage");
+
+loginForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  loginButton.disabled = true;
+  loginButton.textContent = "SIGNING IN...";
+  loginMessage.textContent = "";
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) throw error;
+
+    const { data: admin, error: adminError } =
+      await supabaseClient.rpc("is_admin");
+
+    if (adminError) throw adminError;
+
+    if (admin !== true) {
+      await supabaseClient.auth.signOut();
+      throw new Error(
+        "This account is not authorised as an administrator."
+      );
+    }
+
+    window.location.href = "dashboard.html";
+
+  } catch(error) {
+    loginMessage.textContent = error.message;
+    loginButton.disabled = false;
+    loginButton.textContent = "SIGN IN";
+  }
+});
+</script>
+
+</body>
+</html>
+
+
+</body>
+</html>
